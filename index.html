@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BizChain Map — ReHash | ИИщенко LAB</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#1db87a; --green2:#0fba6a; --green-bg:rgba(15,186,106,0.08);
+  --yellow:#e8a308; --yellow-bg:rgba(232,163,8,0.08);
+  --red:#e04848; --red-bg:rgba(224,72,72,0.06);
+  --blue:#2196f3; --purple:#7c3aed; --teal:#0d9488; --amber:#d97706; --orange:#f97316;
+  --bg:#f0f4f2; --card:rgba(255,255,255,0.82); --border:rgba(15,186,106,0.10);
+  --text:#1a2a20; --text2:#4a5c50; --text3:#8aa090;
+  --shadow:0 1px 3px rgba(0,0,0,0.03),0 4px 16px rgba(15,186,106,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.13}
+
+/* ─── WRAPPER ─── */
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:28px 20px 60px}
+
+/* ─── HEADER ─── */
+.header{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:24px}
+.logo-row{display:flex;align-items:center;gap:10px}
+.logo-circle{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7ab648,#2aa198,#1a5276);display:flex;align-items:center;justify-content:center;font-family:'Unbounded',sans-serif;font-weight:800;font-size:14px;color:#fff;flex-shrink:0}
+.logo-text{font-family:'Unbounded',sans-serif;font-weight:700;font-size:13px;letter-spacing:.06em;color:var(--text2)}
+.title-row{display:flex;align-items:center;gap:12px}
+.map-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:clamp(22px,4vw,32px);background:linear-gradient(135deg,#1db87a,#06b6d4,#2196f3,#1db87a);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 4s ease-in-out infinite}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.ai-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.7);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--green2)}
+.orb{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#4ade80,#1db87a);box-shadow:0 0 8px rgba(15,186,106,.4);animation:orbPulse 2s ease-in-out infinite}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 8px rgba(15,186,106,.4)}50%{box-shadow:0 0 16px rgba(15,186,106,.7)}}
+.client-sub{font-size:13px;color:var(--text3);font-family:'Inter',sans-serif}
+.client-sub b{color:var(--text2)}
+
+/* ─── GOAL PANEL ─── */
+.goal-panel{background:rgba(255,255,255,0.78);backdrop-filter:blur(16px);border:1px solid rgba(15,186,106,.14);border-radius:16px;padding:14px 24px;margin-bottom:20px;display:flex;align-items:center;gap:20px;box-shadow:0 2px 12px rgba(15,186,106,.07);flex-wrap:wrap}
+.goal-lbl{font-family:'Unbounded',sans-serif;font-weight:700;font-size:10px;color:var(--green2);letter-spacing:.08em;white-space:nowrap}
+.goal-vals{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--text)}
+.goal-vals b{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--green2)}
+.goal-sep{color:var(--text3);margin:0 2px}
+
+/* ─── STATS ─── */
+.stats-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:130px;background:rgba(255,255,255,0.75);backdrop-filter:blur(12px);border:1px solid;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.stat-card.g{border-color:rgba(29,184,122,.15)}
+.stat-card.y{border-color:rgba(232,163,8,.15)}
+.stat-card.r{border-color:rgba(224,72,72,.12)}
+.stat-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.stat-dot.g{background:#1db87a;box-shadow:0 0 8px rgba(29,184,122,.4)}
+.stat-dot.y{background:#e8a308;box-shadow:0 0 8px rgba(232,163,8,.35)}
+.stat-dot.r{background:#e04848;box-shadow:0 0 8px rgba(224,72,72,.3)}
+.stat-info{}
+.stat-num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:20px;line-height:1}
+.stat-num.g{color:#1db87a}
+.stat-num.y{color:#e8a308}
+.stat-num.r{color:#e04848}
+.stat-txt{font-size:10px;color:var(--text3);margin-top:2px}
+.stat-pct{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--text3)}
+
+/* ─── CHAIN CARD ─── */
+.chain{background:var(--card);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s;position:relative;overflow:hidden}
+.chain::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.chain.att::before{background:linear-gradient(180deg,#4ade80,#1db87a,#06b6d4)}
+.chain.sale::before{background:linear-gradient(180deg,#a78bfa,#7c3aed,#ec4899)}
+.chain.exec::before{background:linear-gradient(180deg,#fbbf24,#e8a308,#f97316)}
+.chain.cont::before{background:linear-gradient(180deg,#60a5fa,#2196f3,#06b6d4)}
+.chain.ret::before{background:linear-gradient(180deg,#f87171,#e04848,#f97316)}
+.chain:hover{transform:translateY(-2px);box-shadow:0 4px 24px rgba(15,186,106,.08)}
+.chain-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.chain-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.chain-icon.att{background:rgba(29,184,122,.1)}
+.chain-icon.sale{background:rgba(124,58,237,.1)}
+.chain-icon.exec{background:rgba(232,163,8,.1)}
+.chain-icon.cont{background:rgba(33,150,243,.1)}
+.chain-icon.ret{background:rgba(224,72,72,.09)}
+.chain-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:11px;letter-spacing:.05em;color:var(--text)}
+.chain-desc{font-size:10px;color:var(--text3);margin-left:auto;font-style:italic}
+
+/* ─── STEPS ROW ─── */
+.steps{display:flex;align-items:center;gap:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+.step-wrap{display:flex;align-items:center}
+.step{position:relative;min-width:100px;max-width:124px;padding:9px 8px 14px;border-radius:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;border:1px solid transparent;overflow:hidden;flex-shrink:0}
+.step::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%);opacity:0;transition:opacity .2s}
+.step:hover::after{opacity:1;animation:shimmer 1.8s ease-in-out}
+@keyframes shimmer{0%{left:-60%}100%{left:120%}}
+.step.full{background:linear-gradient(180deg,rgba(15,186,106,.10),rgba(15,186,106,.03));border-color:rgba(15,186,106,.18)}
+.step.boost{background:linear-gradient(180deg,rgba(232,163,8,.10),rgba(232,163,8,.03));border-color:rgba(232,163,8,.18)}
+.step.human{background:linear-gradient(180deg,rgba(224,72,72,.08),rgba(224,72,72,.02));border-color:rgba(224,72,72,.15)}
+.step:hover.full{transform:translateY(-4px);box-shadow:0 8px 28px rgba(15,186,106,.14)}
+.step:hover.boost{transform:translateY(-4px);box-shadow:0 8px 28px rgba(232,163,8,.12)}
+.step:hover.human{transform:translateY(-4px);box-shadow:0 8px 28px rgba(224,72,72,.10)}
+.step-energy{position:absolute;top:0;left:50%;transform:translateX(-50%);height:2px;width:0;border-radius:2px;transition:width .3s}
+.step:hover .step-energy{width:60%}
+.step.full .step-energy{background:linear-gradient(90deg,transparent,#1db87a,#06b6d4,transparent)}
+.step.boost .step-energy{background:linear-gradient(90deg,transparent,#e8a308,#f97316,transparent)}
+.step.human .step-energy{background:linear-gradient(90deg,transparent,#e04848,#f97316,transparent)}
+.step-dot{width:8px;height:8px;border-radius:50%;margin-bottom:5px}
+.step.full .step-dot{background:#1db87a;box-shadow:0 0 6px rgba(29,184,122,.5)}
+.step.boost .step-dot{background:#e8a308;box-shadow:0 0 6px rgba(232,163,8,.45)}
+.step.human .step-dot{background:#e04848;box-shadow:0 0 6px rgba(224,72,72,.4)}
+.step-name{font-weight:600;font-size:11px;color:var(--text);line-height:1.35;word-break:break-word}
+.step-agent{position:absolute;bottom:3px;right:4px;font-size:7.5px;font-weight:700;padding:1px 4px;border-radius:5px;background:rgba(33,150,243,.09);border:1px solid rgba(33,150,243,.18);color:var(--blue);white-space:nowrap}
+
+/* ─── ARROW SVG ─── */
+.arrow-svg{width:22px;height:18px;flex-shrink:0;margin:0 1px}
+
+/* ─── CONNECTIONS ─── */
+.conn-section{margin:20px 0 16px}
+.conn-title{font-family:'Unbounded',sans-serif;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--text3);margin-bottom:10px;text-transform:uppercase}
+.conn-grid{display:flex;flex-wrap:wrap;gap:8px}
+.conn-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.65);backdrop-filter:blur(8px);border:1px solid rgba(15,186,106,.10);border-radius:10px;padding:7px 12px;cursor:pointer;transition:transform .2s,box-shadow .2s;font-size:11px;color:var(--text2)}
+.conn-pill:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.conn-cdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ─── BRANCHES ─── */
+.branches-section{margin:20px 0}
+.branches-title{font-family:'Unbounded',sans-serif;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--text3);margin-bottom:10px;text-transform:uppercase}
+.branches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+.branch-card{background:rgba(255,255,255,.72);backdrop-filter:blur(12px);border:1px solid;border-radius:12px;padding:12px 14px}
+.branch-card.b1{border-color:rgba(29,184,122,.18)}
+.branch-card.b2{border-color:rgba(33,150,243,.15)}
+.branch-card.b3{border-color:rgba(124,58,237,.15)}
+.branch-card.b4{border-color:rgba(232,163,8,.18)}
+.branch-card.b5{border-color:rgba(224,72,72,.14)}
+.branch-card.b6{border-color:rgba(13,148,136,.15)}
+.branch-emoji{font-size:16px;margin-bottom:6px}
+.branch-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:9.5px;color:var(--text);margin-bottom:4px}
+.branch-pot{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;margin-bottom:3px}
+.branch-pot.b1{color:#1db87a}
+.branch-pot.b2{color:#2196f3}
+.branch-pot.b3{color:#7c3aed}
+.branch-pot.b4{color:#e8a308}
+.branch-pot.b5{color:#e04848}
+.branch-pot.b6{color:#0d9488}
+.branch-desc{font-size:10px;color:var(--text3);line-height:1.5}
+
+/* ─── LEGEND ─── */
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(255,255,255,.65);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:12px;padding:10px 18px;margin-top:20px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.leg-dot{width:9px;height:9px;border-radius:50%}
+.leg-dot.g{background:#1db87a;box-shadow:0 0 6px rgba(29,184,122,.45)}
+.leg-dot.y{background:#e8a308;box-shadow:0 0 6px rgba(232,163,8,.4)}
+.leg-dot.r{background:#e04848;box-shadow:0 0 6px rgba(224,72,72,.35)}
+
+/* ─── DISCLAIMER ─── */
+.disclaimer{background:rgba(255,248,224,.8);border:1px solid rgba(232,163,8,.3);border-radius:10px;padding:10px 16px;font-size:10.5px;color:#7a5e00;margin-top:14px;line-height:1.6}
+
+/* ─── OVERLAY / MODAL ─── */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(4px);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;align-items:center;justify-content:center;padding:20px}
+#overlay.show{opacity:1;pointer-events:all}
+.modal{background:rgba(255,255,255,.93);backdrop-filter:blur(20px);border:1px solid rgba(15,186,106,.12);border-radius:20px;box-shadow:0 24px 64px rgba(0,0,0,.10);max-width:560px;width:100%;max-height:90vh;overflow-y:auto;position:relative;padding:22px 24px 28px}
+.modal-close{position:absolute;top:14px;right:16px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.06);border:none;cursor:pointer;font-size:14px;color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background .2s}
+.modal-close:hover{background:rgba(0,0,0,.12)}
+.mbadge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;margin-bottom:8px}
+.mbadge.full{background:rgba(15,186,106,.12);color:#0a9456}
+.mbadge.boost{background:rgba(232,163,8,.12);color:#9a6b00}
+.mbadge.human{background:rgba(224,72,72,.10);color:#b83030}
+#mTitle{font-family:'Unbounded',sans-serif;font-weight:700;font-size:17px;margin-bottom:4px;color:var(--text)}
+.mchain{font-size:10.5px;color:var(--text3);margin-bottom:8px;letter-spacing:.04em}
+.mdesc{font-size:12.5px;color:var(--text2);line-height:1.65}
+.mquote{font-size:12px;font-style:italic;color:var(--text2);padding:7px 11px;margin:8px 0;border-left:3px solid var(--green);background:rgba(15,186,106,.04);border-radius:0 8px 8px 0}
+.msrc{font-size:10px;color:var(--text3);margin-top:4px}
+.msec{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border)}
+.munit{padding:10px 12px;background:rgba(0,0,0,.02);border-radius:10px}
+.munit-row{font-size:12.5px;color:var(--text2);padding:3px 0;display:flex;gap:8px;align-items:flex-start}
+.munit-row span{flex-shrink:0}
+.munit-row.hi{font-weight:600;color:var(--green2)}
+.mai{padding:10px 12px;border-radius:10px;border-left:3px solid}
+.mai.full{background:var(--green-bg);border-color:var(--green)}
+.mai.boost{background:var(--yellow-bg);border-color:var(--yellow)}
+.mai.human{background:var(--red-bg);border-color:var(--red)}
+.mai-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;color:var(--text3)}
+.mai-txt{font-size:12.5px;color:var(--text2);line-height:1.65}
+.magent{padding:10px 12px;background:rgba(33,150,243,.04);border-radius:10px}
+.magent-name{font-weight:700;font-size:13px;color:var(--text);margin-bottom:3px}
+.magent-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.magent-mod{font-size:10.5px;color:var(--blue);margin-top:5px;font-weight:600}
+.mbranch{padding:10px 12px;background:rgba(15,186,106,.04);border-radius:10px}
+.mbranch-name{font-weight:700;font-size:13px;color:var(--green2)}
+.mbranch-pot{font-family:'JetBrains Mono',monospace;font-size:12px;margin:4px 0}
+.mbranch-link{font-size:12px;color:var(--text2);line-height:1.6}
+.mtool{padding:10px 12px;background:rgba(124,58,237,.04);border-radius:10px;border-left:3px solid var(--purple)}
+.mtool-name{font-weight:700;font-size:13px;color:var(--purple)}
+.mtool-steps{font-size:12px;color:var(--text2);line-height:1.7;margin:5px 0}
+.mtool-time{font-size:10.5px;color:var(--text3)}
+.mgoal{padding:10px 0}
+.mgoal-name{font-weight:700;font-size:12.5px;color:var(--text);margin-bottom:8px}
+.mgoal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mgoal-before,.mgoal-after{padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5}
+.mgoal-before{background:rgba(224,72,72,.06);color:#b83030}
+.mgoal-after{background:rgba(15,186,106,.06);color:#0a9456}
+.mgoal-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;opacity:.7}
+.mlinks{display:flex;flex-direction:column;gap:8px}
+.ml{display:flex;gap:10px;align-items:flex-start}
+.ml-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:4px;box-shadow:0 0 6px currentColor}
+.ml-lbl{font-size:11.5px;font-weight:600;margin-bottom:2px}
+.ml-txt{font-size:11.5px;color:var(--text2)}
+.ml-sub{font-size:10px;color:var(--text3);margin-top:1px}
+/* conn popup */
+.conn-popup-body .cph{font-family:'Unbounded',sans-serif;font-weight:700;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.conn-popup-body p{font-size:12.5px;color:var(--text2);line-height:1.65;margin-top:6px}
+
+@media(max-width:600px){
+  .steps{gap:0}
+  .step{min-width:82px;max-width:100px;padding:7px 5px 12px}
+  .step-name{font-size:9.5px}
+  .modal{padding:16px}
+  .goal-panel{gap:10px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-row">
+    <div class="logo-circle">ИЛ</div>
+    <div class="logo-text">ИИЩЕНКО LAB</div>
+  </div>
+  <div class="title-row">
+    <div class="map-title">BizChain Map</div>
+    <div class="ai-badge"><div class="orb"></div>AI v4.0</div>
+  </div>
+  <div class="client-sub"><b>ReHash</b> · Магазин женской одежды · Благовещенск · Оксана · Март 2026</div>
+</div>
+
+<!-- GOAL PANEL -->
+<div class="goal-panel">
+  <div class="goal-lbl">🎯 ЦЕЛЬ 12 МЕС.</div>
+  <div class="goal-vals">
+    <span><b>500</b> покупателей/мес</span>
+    <span class="goal-sep">•</span>
+    <span>Средний чек <b>12–25К ₽</b></span>
+    <span class="goal-sep">•</span>
+    <span>Выручка <b>1,5 млн</b>/мес</span>
+    <span class="goal-sep">•</span>
+    <span>Подписчики <b>10 000</b></span>
+    <span class="goal-sep">•</span>
+    <span>Отзывы 2ГИС <b>70–100</b></span>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-card g">
+    <div class="stat-dot g"></div>
+    <div class="stat-info">
+      <div class="stat-num g">10</div>
+      <div class="stat-txt">ИИ делает сам</div>
+      <div class="stat-pct">40%</div>
+    </div>
+  </div>
+  <div class="stat-card y">
+    <div class="stat-dot y"></div>
+    <div class="stat-info">
+      <div class="stat-num y">7</div>
+      <div class="stat-txt">ИИ ускоряет</div>
+      <div class="stat-pct">28%</div>
+    </div>
+  </div>
+  <div class="stat-card r">
+    <div class="stat-dot r"></div>
+    <div class="stat-info">
+      <div class="stat-num r">8</div>
+      <div class="stat-txt">Человек незаменим</div>
+      <div class="stat-pct">32%</div>
+    </div>
+  </div>
+  <div class="stat-card g" style="border-color:rgba(33,150,243,.15)">
+    <div class="stat-dot" style="background:#2196f3;box-shadow:0 0 8px rgba(33,150,243,.4)"></div>
+    <div class="stat-info">
+      <div class="stat-num" style="color:#2196f3">68%</div>
+      <div class="stat-txt">ИИ-потенциал</div>
+      <div class="stat-pct">17 / 25</div>
+    </div>
+  </div>
+</div>
+
+<!-- ЦЕПОЧКИ -->
+<div id="chains"></div>
+
+<!-- ПЕРЕПЛЕТЕНИЯ -->
+<div class="conn-section">
+  <div class="conn-title">⚡ Переплетения между цепочками</div>
+  <div class="conn-grid" id="conns"></div>
+</div>
+
+<!-- ВЕТКИ РОСТА -->
+<div class="branches-section">
+  <div class="branches-title">🚀 Ветки роста — ₽-потенциал</div>
+  <div class="branches-grid" id="branches"></div>
+</div>
+
+<!-- ЛЕГЕНДА -->
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot g"></div> ИИ автоматизирует полностью (~100%)</div>
+  <div class="leg-item"><div class="leg-dot y"></div> ИИ ускоряет × 5–10, человек контролирует</div>
+  <div class="leg-item"><div class="leg-dot r"></div> Требует живого человека (~5% ИИ)</div>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">⚠️ <b>Дисклеймер:</b> Все цифры — ориентировочный прогноз на основе данных диагностики и исследования рынка (март 2026). Реальный результат зависит от регулярности внедрения и рыночных условий. Инвестиции: ~17–21 тыс. ₽/мес. Основной ресурс — 16 ч/нед Оксаны.</div>
+
+</div><!-- /wrap -->
+
+<!-- OVERLAY / MODAL -->
+<div id="overlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="mbadge" class="mbadge full">🟢 ИИ делает сам</div>
+    <div id="mTitle">Название</div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<script>
+/* ─── CANVAS NEURAL BG ─── */
+(function(){
+  const c=document.getElementById('bg');
+  const ctx=c.getContext('2d');
+  let nodes=[];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  for(let i=0;i<55;i++){nodes.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*2+1.5})}
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>c.width)n.vx*=-1;if(n.y<0||n.y>c.height)n.vy*=-1});
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<130){
+          ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);
+          ctx.strokeStyle=`rgba(29,184,122,${.15*(1-d/130)})`;ctx.lineWidth=.8;ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach(n=>{ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle='rgba(29,184,122,.35)';ctx.fill()});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ─── STEP DATA ─── */
+const CHAINS=[
+{id:'att',cls:'att',name:'ПРИВЛЕЧЕНИЕ',icon:'📡',desc:'Как клиентки узнают о ReHash',
+ steps:[
+  {id:'a1',type:'full',badge:'ИИ сам',name:'Публикует\nпосты',agent:'ГА+КП',
+   title:'Публикует посты в Instagram и Telegram',chain:'ПРИВЛЕЧЕНИЕ',
+   desc:'С начала 2026 года соцсети заморожены. Instagram: <strong>1 305 подписчиков</strong>, Telegram: <strong>248 чел.</strong>, WA-группа: <strong>279 чел.</strong> За 3 года сменилось 4 SMM-менеджера.',
+   desc_quote:'«Последний СММ за 58 000 ₽/мес принёс 114 подписчиков, часть из которых потом отписалась»',desc_source:'из анкеты клиента',
+   unit_money:'0 ₽/мес (соцсети не ведутся)',unit_time:'0 ч/нед — ДЫРА ❗',unit_potential:'С ИИ: 10 постов за 30 мин × 4 нед = 40 постов/мес. Возврат к выручке 500–600 тыс./мес.',
+   ai_text:'По фото новинки + марка + цена → за 3 минуты готовые посты для IG, Telegram и WA в голосе ReHash: «душевный, тёплый, без пафоса». Пример: «Девочки, посмотрите что приехало! Куртка-парка — тёплая, стильная. Размеры 44–54. Цена 8 900 ₽. Пишите в WhatsApp — отложу!»',
+   agent:'Генеральный Агент + Копирайтер',agent_desc:'Знает 230 позиций, 5 аватаров покупательниц, сезонный календарь и голос бренда ReHash.',agent_module:'Модуль 02: Фабрика контента',
+   branch:'Контент-машина',branch_pot:'+200–400 тыс. ₽/мес',branch_link:'Регулярный контент → охват → подписки → лиды → продажи. Olivia Woman доказала: 7 531 подписчик = основной канал.',
+   tool:'Claude AI',tool_steps:'1) Создать шаблон поста в голосе ReHash. 2) Тест 5 постов. 3) Автопилот — 10 постов за 30 мин/нед.',tool_time:'2 часа настройки',
+   goal:'10 000 подписчиков через 12 мес.',goal_before:'0 постов/нед, аудитория «спит», 1 832 подписчика суммарно',goal_after:'5–7 постов/нед, +300–500 подписчиков/мес, постоянный поток лидов',
+   links:[{color:'#2196f3',lbl:'→ Рассылает в WA',txt:'Тот же контент адаптируется в WA-рассылку',sub:'Информационный'},{color:'#1db87a',lbl:'→ Ведёт 2ГИС',txt:'Фото товаров пополняют карточку 2ГИС',sub:'Информационный'}]},
+
+  {id:'a2',type:'full',badge:'ИИ сам',name:'Ведёт\n2ГИС',agent:'КП',
+   title:'Ведёт карточку в 2ГИС и Картах',chain:'ПРИВЛЕЧЕНИЕ',
+   desc:'Рейтинг <strong>5.0 ⭐</strong> — лучший среди всех конкурентов. Но всего <strong>11 отзывов</strong> vs 345 у Marco Toni. В карточке 26 фото vs 1 309 у лидера. Платная реклама в 2ГИС не работает при 11 отзывах — клиентка видит карточку и уходит к конкурентам.',
+   desc_quote:'«Платно размещались в 2ГИС в течение года — явно ощутимого трафика не получали»',desc_source:'из анкеты клиента',
+   unit_money:'~6 000 ₽/мес (реклама истекла)',unit_time:'0 ч/мес (не обновляется — дыра)',unit_potential:'11 → 70–100 отзывов = топ-позиция в 2ГИС → +20–30 новых клиенток/мес',
+   ai_text:'ИИ готовит вежливые душевные ответы на все отзывы (15 мин/мес), пишет обновлённое описание ReHash, создаёт подписи к новым фото для карточки. Marco Toni отвечает на все 345 отзывов — ReHash тоже может, за 15 минут.',
+   agent:'Копирайтер',agent_desc:'Создаёт ответы на отзывы, описание бизнеса и подписи к фото в голосе ReHash.',agent_module:'Модуль 02: Фабрика контента',
+   branch:'Репутация',branch_pot:'+20–30 новых клиенток/мес',branch_link:'Больше отзывов → выше позиция в поиске → больше переходов → клиентки приходят в магазин.',
+   tool:'Claude AI',tool_steps:'1) Промпт «ответь на все 11 отзывов в стиле ReHash». 2) Загрузить 3–5 новых фото товаров. 3) Восстановить рекламу при 40+ отзывах (6 000 ₽/мес).',tool_time:'15 мин на ответы, 1 раз/нед фото',
+   goal:'70–100 отзывов через 12 мес.',goal_before:'11 отзывов, невидима при поиске, реклама не даёт результат',goal_after:'50+ отзывов → топ выдачи → первая строчка по «магазин женской одежды Благовещенск»',
+   links:[{color:'#1db87a',lbl:'← Собирает отзыв',txt:'Отзывы из цепочки Удержания питают карточку 2ГИС',sub:'Триггерный'},{color:'#f97316',lbl:'→ Сарафан',txt:'Видимость в 2ГИС усиливает сарафанный эффект',sub:'Информационный'}]},
+
+  {id:'a3',type:'full',badge:'ИИ сам',name:'Рассылает\nв WA',agent:'МУ',
+   title:'Рассылает новости в WhatsApp-группу',chain:'ПРИВЛЕЧЕНИЕ',
+   desc:'WA-группа на <strong>279 человек</strong> — молчит с начала 2026. Это тёплая лояльная аудитория, которая уже знает ReHash и доверяет. Не используется совсем.',
+   desc_quote:'«WhatsApp-группа на 279 человек молчит»',desc_source:'из ИИ-карты роста',
+   unit_money:'0 ₽/мес (не делается)',unit_time:'0 ч/нед — ДЫРА ❗',unit_potential:'279 чел. × конверсия 7–10% = 20–28 покупок/рассылку × 4/мес. Потенциал: +100–200 тыс. ₽/мес',
+   ai_text:'Создаёт персональные тексты рассылок для разных сегментов: для Натальи (48 л.) — «образ на работу за 15 минут», для Светланы (62 г.) — «пришли тёплые куртки в вашем размере». Одно нажатие — 279 клиенток узнают о новинках.',
+   agent:'Менеджер Удержания',agent_desc:'Сегментирует базу по аватарам и создаёт персональные тексты для каждой группы.',agent_module:'Модуль 04: Удержание',
+   branch:'Лидогенерация',branch_pot:'+100–200 тыс. ₽/мес',branch_link:'Реактивация 279 «спящих» подписчиков через персональные рассылки о новинках и акциях.',
+   tool:'Claude AI',tool_steps:'1) Сегментировать базу по 5 аватарам. 2) Шаблон рассылки × 5 аватаров. 3) Отправлять 1–2 раза/нед.',tool_time:'30 мин/нед',
+   goal:'Активировать базу 279 чел.',goal_before:'Группа молчит 3+ месяца, 0 продаж из WA',goal_after:'2 рассылки/нед → +5–10 покупок/мес от тёплой базы',
+   links:[{color:'#1db87a',lbl:'← Пишет пост',txt:'Контент из Instagram адаптируется в WA-формат',sub:'Информационный'},{color:'#7c3aed',lbl:'→ Персонализирует рассылку',txt:'Данные CRM делают рассылки персональными',sub:'Триггерный'}]},
+
+  {id:'a4',type:'boost',badge:'ИИ ускоряет',name:'Настраивает\nтаргет',agent:'ГА',
+   title:'Настраивает рекламу в 2ГИС и Instagram',chain:'ПРИВЛЕЧЕНИЕ',
+   desc:'Реклама в 2ГИС истекла. При 11 отзывах — неэффективна: клиентка видит рекламу → заходит в карточку → видит 11 отзывов → уходит к Marco Toni. Таргетированная реклама в Instagram не запускалась.',
+   unit_money:'0 ₽/мес (не ведётся)',unit_time:'0 ч/нед',unit_potential:'При 40+ отзывах: реклама 2ГИС 6 000 ₽/мес → +15–20 новых клиенток/мес. IG-реклама с 7+ мес.',
+   ai_text:'ИИ создаёт тексты объявлений для 2ГИС: «Магазин женской одежды с душой — рейтинг 5.0. Бесплатная доставка». Анализирует, какие посты в Instagram набирают больше охват — на их основе делает рекламные объявления.',
+   agent:'Генеральный Агент',agent_desc:'Создаёт рекламные тексты и анализирует эффективность публикаций для рекламного продвижения.',agent_module:'Модуль 02–03',
+   branch:'Лидогенерация',branch_pot:'+150–200 тыс. ₽/мес (6+ мес.)',branch_link:'Сначала собрать 40+ отзывов → потом реклама в 2ГИС → потом IG-таргет с 6–7 месяца.',
+   tool:'Claude AI + кабинет 2ГИС',tool_steps:'1) Собрать 40+ отзывов (приоритет). 2) Запустить 2ГИС-рекламу. 3) IG-таргет с 6 мес.',tool_time:'2 ч/мес на контроль',
+   goal:'200+ покупателей/мес',goal_before:'0 рекламных расходов, 0 новых лидов через рекламу',goal_after:'6 000 ₽/мес → +15–20 клиенток/мес при наличии 40+ отзывов',
+   links:[{color:'#1db87a',lbl:'← Ведёт 2ГИС',txt:'Количество отзывов определяет эффективность рекламы',sub:'Условный'}]},
+
+  {id:'a5',type:'human',badge:'Человек',name:'Сарафан\n/ рекомендации',agent:'МУ',
+   title:'Сарафанное радио и рекомендации',chain:'ПРИВЛЕЧЕНИЕ',
+   desc:'<strong>15% клиентов</strong> приходят по рекомендации подруг. Это особенно важно для аудитории 60+: «Светлана расскажет 5 подругам». Нет системы стимулирования рекомендаций.',
+   unit_money:'0 ₽ расход',unit_time:'0 ч/нед на стимуляцию (дыра)',unit_potential:'Программа «Приведи подругу» → удвоение сарафанного потока → +5–8 новых покупателей/мес',
+   ai_text:'ИИ создаёт скрипты для продавца («У нас действует программа — приведи подругу, получи скидку 10% обеим»), разрабатывает карточки-реферала, напоминает продавцу о программе через шаблоны.',
+   agent:'Менеджер Удержания (создаёт условия)',agent_desc:'Разрабатывает программу рефералов и скрипты для продавца. Само живое общение — не автоматизируется.',agent_module:'Модуль 04',
+   branch:'Удержание/LTV',branch_pot:'+30–50 тыс. ₽/мес (реферальный поток)',branch_link:'Каждая Светлана (60+) приводит подруг → цепная реакция без рекламных затрат.',
+   tool:'Claude AI',tool_steps:'1) Разработать карточку «Приведи подругу». 2) Скрипт для продавца. 3) Отслеживать в CRM.',tool_time:'2 ч разработки',
+   goal:'500 покупателей/мес',goal_before:'15% от сарафана — случайно, нет системы',goal_after:'Программа рефералов → 25–30% из сарафана по системе',
+   links:[{color:'#f97316',lbl:'← Рекомендация',txt:'Петля из цепочки Удержания',sub:'Петля возврата'},{color:'#1db87a',lbl:'← Ведёт 2ГИС',txt:'Отзывы усиливают доверие и сарафан',sub:'Информационный'}]}
+]},
+
+{id:'sale',cls:'sale',name:'ПРОДАЖА',icon:'💰',desc:'Как заявка становится деньгами',
+ steps:[
+  {id:'s1',type:'boost',badge:'ИИ ускоряет',name:'Отвечает\nв директ/WA',agent:'АВ',
+   title:'Отвечает на запросы в директ и WhatsApp',chain:'ПРОДАЖА',
+   desc:'При активных соцсетях запросы «хочу эту куртку» поступают в директ и WA. Сейчас соцсети заморожены — запросов нет. При перезапуске нужен быстрый отклик (до 15 минут).',
+   unit_money:'0 ₽ расход',unit_time:'0 ч/нед (нет запросов)',unit_potential:'Конверсия директ→покупка 15–20% × средний чек 10К = 1 500–2 000 ₽ с каждого запроса',
+   ai_text:'ИИ готовит скрипты быстрых ответов: «Размер есть! Могу отложить на 24 часа. Бесплатная доставка». На возражение «на WB дешевле»: «Понимаю! Но здесь вы примеряете, я подберу образ — возврат не нужно ждать 2 недели».',
+   agent:'Архитектор Воронок',agent_desc:'Создаёт скрипты ответов для 5 типов запросов и 4 возражений покупательниц ReHash.',agent_module:'Модуль 03: Автоворонки',
+   branch:'Оптимизация продажи',branch_pot:'+50–100 тыс. ₽/мес (конверсия директа)',branch_link:'Быстрый профессиональный ответ в директ → запись → покупка. Скорость ответа критична.',
+   tool:'Claude AI',tool_steps:'1) Скрипты ответов на ТОП-5 запросов. 2) Скрипты на 4 возражения. 3) Шаблоны в заметки телефона.',tool_time:'3 ч разработки',
+   goal:'500 покупателей/мес',goal_before:'0 обработанных запросов (соцсети заморожены)',goal_after:'Быстрые ответы → конверсия 15–20% → +10–20 продаж/мес из директа',
+   links:[{color:'#1db87a',lbl:'← Публикует посты',txt:'Посты генерируют запросы в директ',sub:'Триггерный'},{color:'#7c3aed',lbl:'→ Консультирует',txt:'Горячие запросы передаются на консультацию',sub:'Информационный'}]},
+
+  {id:'s2',type:'human',badge:'Человек',name:'Консультирует\nв зале',agent:'АО',
+   title:'Консультирует покупательниц в зале',chain:'ПРОДАЖА',
+   desc:'Главное УТП ReHash — <strong>душевный продавец</strong>. Покупательницы 60+ «приходят поговорить, рассказать о болях, внуках». Это экспертиза, которую нельзя автоматизировать. Рейтинг 5.0 — прямое следствие этого звена.',
+   desc_quote:'«Наш продавец помогает собрать образ, часто к нам приходят покупатели, которым за 60 лет — им важно поговорить, и они всегда остаются услышанными»',desc_source:'из анкеты клиента',
+   unit_money:'Основной генератор выручки',unit_time:'~40–50 ч/нед (продавец)',unit_potential:'ИИ готовит продавца ДО встречи: новинки, характеристики, скрипты возражений',
+   ai_text:'ИИ делает ДО: обновляет карточки товаров с характеристиками, создаёт «досье новинок» для продавца, скрипты ответов на возражения. После: Аналитик собирает статистику по топ-продажам.',
+   agent:'Аналитик-оптимизатор (подготовка ДО)',agent_desc:'Создаёт карточки товаров и статистику продаж для продавца. Само живое общение — экспертиза, не автоматизируется.',agent_module:'Модуль 03–04',
+   branch:'—',branch_pot:'Ядро бизнеса',branch_link:'Это красная зона экспертизы. Задача — оптимизировать всё вокруг, чтобы продавец больше времени тратил именно здесь.',
+   tool:'Claude AI',tool_steps:'1) Карточки новинок с характеристиками. 2) Скрипты возражений. 3) Аналитика топ-продаж.',tool_time:'30 мин/нед (подготовка)',
+   goal:'Средний чек 12–25К ₽',goal_before:'Консультации без системных скриптов и аналитики',goal_after:'Продавец вооружён скриптами + аналитикой → конверсия растёт, чек растёт',
+   links:[{color:'#7c3aed',lbl:'→ Подбирает образ',txt:'Консультация перетекает в подбор комплекта',sub:'Последовательный'}]},
+
+  {id:'s3',type:'human',badge:'Человек',name:'Подбирает\nобраз',agent:'СП',
+   title:'Подбирает образ для покупательницы',chain:'ПРОДАЖА',
+   desc:'«Наш продавец поможет собрать образ». Это конкурентное преимущество перед маркетплейсами — на WB 3 часа скроллинга, здесь 15 минут и готовый образ.',
+   desc_quote:'«Мне некогда часами выбирать — хочу прийти, чтобы мне подобрали образ за 15 минут» — Наталья, 48 лет',desc_source:'из диагностики, аватар покупательницы',
+   unit_money:'Каждый комплект = чек 10–15К vs 7–8К за 1 вещь',unit_time:'15 мин/покупатель',unit_potential:'Система комплектов → рост среднего чека на 30–50%',
+   ai_text:'ИИ создаёт «матрицу совместимости»: какой шарф к какому пуховику, какие брюки к какой рубашке. Аналитик собирает данные о топ-комплектах. Создатель Посадочных делает карточки «образ дня» для Instagram.',
+   agent:'Создатель Посадочных (карточки образов)',agent_desc:'Создаёт карточки образов для Instagram: «Образ дня — куртка + брюки + шарф = 10 800 ₽».',agent_module:'Модуль 04',
+   branch:'Конверсия',branch_pot:'+15–20% к среднему чеку',branch_link:'Системный подбор образов → средний чек 10–15К vs 7–12К → рост выручки на 45–100 тыс./мес.',
+   tool:'Claude AI',tool_steps:'1) Матрица совместимости 230 позиций. 2) Карточки «образов дня». 3) Скрипт для продавца.',tool_time:'4 ч разработки',
+   goal:'Средний чек 12–25К ₽',goal_before:'Нет системы комплектных образов',goal_after:'Скрипт комплектов + карточки → продавец предлагает систематически → чек растёт',
+   links:[{color:'#7c3aed',lbl:'→ Формирует комплект',txt:'Образ превращается в конкретный комплект со скидкой',sub:'Последовательный'}]},
+
+  {id:'s4',type:'boost',badge:'ИИ ускоряет',name:'Формирует\nкомплект',agent:'СП',
+   title:'Формирует комплект со скидкой 10%',chain:'ПРОДАЖА',
+   desc:'Система допродаж «к этим брюкам идеально подойдёт рубашка — и вместе скидка 10%» не выстроена. Продавец иногда предлагает, но без системы.',
+   unit_money:'Комплект: 8 000+4 000 = 12 000 → со скидкой 10%: 10 800 ₽',unit_time:'5 мин/покупатель',unit_potential:'Рост среднего чека с 7–12К до 10–15К → +20–40% к выручке',
+   ai_text:'ИИ создаёт скрипт: «К этим брюкам идеально подойдёт вот эта рубашка — и вместе скидка 10%». Создаёт карточки комплектов с расчётом выгоды для покупательницы. Знает совместимость по стилю и цвету.',
+   agent:'Создатель Посадочных',agent_desc:'Разрабатывает карточки комплектов и скрипты предложения для продавца с расчётом выгоды.',agent_module:'Модуль 04',
+   branch:'Конверсия',branch_pot:'+45–100 тыс. ₽/мес при системных допродажах',branch_link:'Каждая покупка из 1 вещи → комплект из 2–3 → средний чек растёт с 9К до 12–15К.',
+   tool:'Claude AI',tool_steps:'1) Скрипт «комплект + скидка 10%». 2) ТОП-10 комплектов по ассортименту. 3) Карточки с ценами.',tool_time:'2 ч разработки',
+   goal:'Средний чек 12–25К ₽',goal_before:'Нет системы комплектных продаж',goal_after:'Продавец предлагает комплект каждой покупательнице → чек растёт на 30–50%',
+   links:[{color:'#f97316',lbl:'→ Принимает оплату',txt:'Утверждённый комплект идёт на кассу',sub:'Последовательный'}]},
+
+  {id:'s5',type:'human',badge:'Человек',name:'Принимает\nоплату',agent:'—',
+   title:'Принимает оплату / оформляет покупку',chain:'ПРОДАЖА',
+   desc:'Физическое действие на кассе. Онлайн-оплаты нет (сайт без онлайн-оплаты). Оплата переводом по карте для онлайн-заказов.',
+   unit_money:'Основной денежный поток: 300 тыс./мес',unit_time:'3–5 мин/покупатель',unit_potential:'Оплата = триггер для CRM и Удержания',
+   ai_text:'ИИ не участвует в самой оплате. Но оплата — это триггер: автоматически запускается внесение в CRM, через сутки — WA-запрос на отзыв, через 30 дней — напоминание с новинками.',
+   agent:'— (триггер для Воронок и Удержания)',agent_desc:'Момент оплаты автоматически запускает цепочки Исполнения и Удержания.',agent_module:'Автоматический триггер',
+   branch:'—',branch_pot:'Точка запуска автоматики',branch_link:'Оплата → бронь/доставка (Исполнение) + CRM-запись + отложенный запрос отзыва (Удержание).',
+   tool:'—',tool_steps:'—',tool_time:'—',
+   goal:'1,5 млн ₽/мес выручки',goal_before:'Оплата = конец взаимодействия',goal_after:'Оплата = начало автоматической цепочки удержания',
+   links:[{color:'#0d9488',lbl:'→ Бронирует/откладывает',txt:'Оплата запускает подтверждение и бронь',sub:'Триггерный'},{color:'#d97706',lbl:'→ Собирает отзыв',txt:'Через 24 часа после оплаты — автозапрос',sub:'Триггерный'}]}
+]},
+
+{id:'exec',cls:'exec',name:'ИСПОЛНЕНИЕ',icon:'🏪',desc:'Как происходит выдача и обслуживание',
+ steps:[
+  {id:'e1',type:'full',badge:'ИИ сам',name:'Бронирует/\nоткладывает',agent:'АВ',
+   title:'Бронирует и откладывает товар',chain:'ИСПОЛНЕНИЕ',
+   desc:'Когда клиентка пишет «отложите» — продавец делает вручную. Иногда забывает уведомить или срок брони неясен.',
+   unit_money:'0 ₽',unit_time:'3–5 мин/бронь',unit_potential:'Автоответ → 0 потерянных броней → 100% конверсия «отложено → оплачено»',
+   ai_text:'ИИ автоматически отвечает на «отложите»: «Ваша куртка отложена до завтра 18:00! Ждём вас 🙌». При истечении срока — напоминание: «Ваша бронь истекает через 2 часа».',
+   agent:'Архитектор Воронок',agent_desc:'Настраивает автоматические ответы и напоминания о брони через WA-шаблоны.',agent_module:'Модуль 03',
+   branch:'Оптимизация продажи',branch_pot:'0 потерянных броней',branch_link:'Каждая потерянная бронь = потерянный чек 9–12К. Автоматизация даёт 100% обработку заявок.',
+   tool:'WA + Claude AI',tool_steps:'1) Шаблон подтверждения. 2) Напоминание за 2 ч до истечения. 3) Запрос «едете?»',tool_time:'1 ч настройки',
+   goal:'500 покупателей/мес',goal_before:'Брони обрабатываются вручную, есть потери',goal_after:'100% автоматическое подтверждение → 0 потерянных лидов',
+   links:[{color:'#0d9488',lbl:'← Принимает оплату',txt:'Оплата запускает бронь для онлайн-заказов',sub:'Триггерный'},{color:'#d97706',lbl:'→ Выдаёт товар',txt:'Бронь переходит в физическую выдачу',sub:'Последовательный'}]},
+
+  {id:'e2',type:'boost',badge:'ИИ ускоряет',name:'Организует\nдоставку',agent:'АВ',
+   title:'Организует доставку по городу и области',chain:'ИСПОЛНЕНИЕ',
+   desc:'<strong>Бесплатная доставка по региону</strong> — уникальное УТП ReHash. Есть доставка по Благовещенску и СДЭК по области. Оформляется вручную.',
+   unit_money:'Бесплатная = УТП',unit_time:'15–20 мин/доставка',unit_potential:'Расширение на область: Свободный, Белогорск, Зея → +10–15 заказов/мес',
+   ai_text:'ИИ создаёт шаблоны WA-уведомлений «ваш заказ отправлен, ожидайте через Х часов», инструкции по оформлению доставки, тексты для сайта о доставке.',
+   agent:'Архитектор Воронок',agent_desc:'Создаёт шаблоны уведомлений о доставке и скрипты общения с клиенткой при доставке.',agent_module:'Модуль 03',
+   branch:'Лидогенерация',branch_pot:'+10–15 заказов/мес из области',branch_link:'Активное продвижение бесплатной доставки → клиентки из Свободного, Белогорска заказывают онлайн.',
+   tool:'Claude AI',tool_steps:'1) Шаблоны уведомлений. 2) Страница доставки на сайте. 3) Пост «доставляем по всей области бесплатно».',tool_time:'2 ч на шаблоны',
+   goal:'35–45% онлайн к 12 мес.',goal_before:'Доставка есть, но не продвигается как УТП',goal_after:'Активное продвижение бесплатной доставки → заказы из всей Амурской области',
+   links:[{color:'#0d9488',lbl:'→ Выдаёт товар',txt:'Доставка = способ выдачи для онлайн-заказов',sub:'Последовательный'}]},
+
+  {id:'e3',type:'human',badge:'Человек',name:'Выдаёт\nтовар',agent:'ГА',
+   title:'Выдаёт товар покупательнице',chain:'ИСПОЛНЕНИЕ',
+   desc:'Физическая выдача в магазине или через курьера. Момент живого контакта — ключевой для получения отзыва и фото.',
+   unit_money:'Конечный результат каждой продажи',unit_time:'5–10 мин/выдача',unit_potential:'Момент выдачи = триггер для отзыва + фото «после» → контент',
+   ai_text:'ИИ автоматически напоминает продавцу ПОСЛЕ выдачи: «Предложи клиентке сфотографироваться в новом образе! 📸». Аналитик собирает статистику выдач по дням/сезонам.',
+   agent:'Ген Агент (напоминание о фото)',agent_desc:'Автоматически напоминает продавцу сделать фото клиентки после примерки. Живая выдача — человек.',agent_module:'Модуль 02',
+   branch:'Контент-машина',branch_pot:'Живые фото клиентов = лучший контент',branch_link:'Фото реальных покупательниц работают в 10 раз эффективнее фото на манекене.',
+   tool:'Claude AI (шаблон напоминания)',tool_steps:'1) Напоминание продавцу после выдачи. 2) Скрипт «попросить сфотографироваться». 3) Сбор фото «до/после».',tool_time:'30 мин настройки',
+   goal:'10 000 подписчиков',goal_before:'Фото клиентов не делаются системно',goal_after:'Каждая выдача → потенциальное живое фото → контент → охват',
+   links:[{color:'#7c3aed',lbl:'→ Снимает фото/видео',txt:'Выдача запускает съёмку «после» для контента',sub:'Информационный'},{color:'#d97706',lbl:'→ Собирает отзыв',txt:'После выдачи через сутки — автозапрос отзыва',sub:'Триггерный'}]},
+
+  {id:'e4',type:'human',badge:'Человек',name:'Обрабатывает\nвозврат',agent:'АО',
+   title:'Обрабатывает возврат или обмен',chain:'ИСПОЛНЕНИЕ',
+   desc:'Возвраты случаются редко (качественный ассортимент, примерка в зале). Обрабатываются вручную. Каждый возврат — шанс на новую продажу.',
+   unit_money:'Возврат = потенциальная замена',unit_time:'20–30 мин/возврат',unit_potential:'Правильный скрипт при возврате → конверсия в обмен 70%+',
+   ai_text:'ИИ создаёт скрипт при возврате: «Жаль, что не подошло! Давайте подберём замену — у нас новые куртки в вашем размере». Аналитик отслеживает причины возвратов для улучшения ассортимента.',
+   agent:'Аналитик-оптимизатор',agent_desc:'Отслеживает причины возвратов и создаёт скрипты для продавца при обработке возврата.',agent_module:'Модуль 03–04',
+   branch:'Конверсия',branch_pot:'Конверсия возврата в обмен → сохранение продажи',branch_link:'70% возвратов можно конвертировать в обмен при правильном скрипте.',
+   tool:'Claude AI',tool_steps:'1) Скрипт возврата → предложение обмена. 2) Фиксация причин в CRM. 3) Аналитика топ-причин.',tool_time:'1 ч разработки',
+   goal:'Средний чек 12–25К ₽',goal_before:'Возврат = конец истории',goal_after:'Возврат → скрипт обмена → сохраняем продажу + доверие',
+   links:[]},
+
+  {id:'e5',type:'full',badge:'ИИ сам',name:'Фиксирует\nфото «после»',agent:'ГА',
+   title:'Фиксирует фото клиентки в новом образе',chain:'ИСПОЛНЕНИЕ',
+   desc:'Фото реальных покупательниц в новых образах НЕ делаются системно. Это дыра — живые фото конвертируют в 10 раз лучше фото на манекене.',
+   unit_money:'0 ч/нед (дыра)',unit_time:'0 ч/нед — ДЫРА',unit_potential:'Каждое фото → 1–2 поста → 300–500 просмотров. Фото реальных людей = доверие аудитории 45+',
+   ai_text:'Ген Агент автоматически отправляет напоминание продавцу после каждой выдачи: «Предложи клиентке сфотографироваться — это поможет другим женщинам увидеть реальный образ 🙏». Составляет пост по фото.',
+   agent:'Генеральный Агент',agent_desc:'Автоматически напоминает продавцу о съёмке и создаёт пост по сделанному фото.',agent_module:'Модуль 02',
+   branch:'Контент-машина',branch_pot:'Живые фото = бесплатная реклама',branch_link:'Фото реальных покупательниц → контент → охват → доверие. Главный тренд: аутентичность.',
+   tool:'Claude AI',tool_steps:'1) Шаблон напоминания. 2) Согласие клиентки на публикацию. 3) Пост по фото за 2 мин.',tool_time:'30 мин настройки',
+   goal:'10 000 подписчиков',goal_before:'Фото клиентов не делаются',goal_after:'Каждая выдача → живое фото → пост → охват → новые покупательницы',
+   links:[{color:'#7c3aed',lbl:'→ Пишет пост',txt:'Фото клиентки → текст поста за 2 минуты',sub:'Информационный'}]}
+]},
+
+{id:'cont',cls:'cont',name:'КОНТЕНТ',icon:'✍️',desc:'Как рынок узнаёт об эксперте ReHash',
+ steps:[
+  {id:'c1',type:'human',badge:'Человек',name:'Снимает\nфото/видео',agent:'ГА',
+   title:'Снимает фото и видео новинок',chain:'КОНТЕНТ',
+   desc:'Оксана сама фотографирует: 5–7 вещей на манекене или вешалке за 10 минут. В карточке 2ГИС только <strong>26 фото</strong> vs 1 309 у Marco Toni. Съёмка — единственное красное звено контента, которое блокирует все зелёные.',
+   unit_money:'0 ₽ на оборудование (телефон)',unit_time:'30–40 мин/нед',unit_potential:'10 мин съёмки → 10 единиц контента с ИИ. «Узкое горлышко» всей контент-цепочки.',
+   ai_text:'ИИ не снимает. Но создаёт чек-лист съёмки: «что снять на этой неделе», советы по свету и ракурсу для телефона, напоминание о необходимости обновить 2ГИС. Ген Агент напоминает о плановой съёмке.',
+   agent:'Ген Агент (чек-лист и напоминание)',agent_desc:'Создаёт чек-лист «что снять», советы по мобильной съёмке и напоминание о еженедельной сессии.',agent_module:'Модуль 02',
+   branch:'Контент-машина',branch_pot:'Ключевой триггер всей цепочки',branch_link:'Одна съёмка 10–15 мин → 10 единиц контента: посты, Stories, Reels, WA-рассылка, 2ГИС.',
+   tool:'Claude AI (чек-лист)',tool_steps:'1) Чек-лист «что снять» на неделю. 2) Советы по освещению. 3) Напоминание каждый понедельник.',tool_time:'10–15 мин/нед',
+   goal:'5–7 постов/нед',goal_before:'Съёмка спонтанная, нет системы',goal_after:'Чёткий чек-лист → регулярная съёмка → контент-план выполняется',
+   links:[{color:'#1db87a',lbl:'→ Пишет пост',txt:'Фото → пост за 2 минуты с ИИ',sub:'Триггерный'},{color:'#2196f3',lbl:'→ Монтирует Reels',txt:'Видео → сценарий Reels с ИИ',sub:'Информационный'}]},
+
+  {id:'c2',type:'full',badge:'ИИ сам',name:'Пишет\nпост',agent:'КП',
+   title:'Пишет посты для Instagram и Telegram',chain:'КОНТЕНТ',
+   desc:'С начала 2026 — <strong>0 постов</strong>. Ранее 5–7 постов/нед при SMM-менеджере. Копирайтер знает 230 позиций ассортимента, 5 аватаров покупательниц и голос бренда ReHash «душевный, тёплый, без пафоса».',
+   desc_quote:'«4 смм-менеджера за 3 года — ни одного результата. Хватит.»',desc_source:'из ИИ-карты роста',
+   unit_money:'Было: 58 000 ₽/мес на SMM. С ИИ: 2 000 ₽/мес',unit_time:'0 ч/нед (дыра!). С ИИ: 1 ч/нед',unit_potential:'10 постов за 30 минут vs 5–6 ч ручного труда. Экономия 56 000 ₽/мес',
+   ai_text:'По фото + марка/цвет/размер → за 3 минуты: пост для IG с хэштегами и CTA, короткий вариант для Telegram, персональное сообщение для WA. Пример: «Девочки, смотрите что к нам приехало! Куртка-парка — тёплая, стильная, с капюшоном. Размеры 44–54. Цена: 8 900 ₽. Пишите в WhatsApp — отложу!»',
+   agent:'Копирайтер',agent_desc:'Знает голос ReHash, ассортимент, 5 аватаров и сезонный календарь. 10 постов за 30 минут.',agent_module:'Модуль 02: Фабрика контента',
+   branch:'Контент-машина',branch_pot:'+200–400 тыс. ₽/мес',branch_link:'Регулярный контент (5–7 постов/нед) → рост подписчиков → заявки в директ → продажи.',
+   tool:'Claude AI',tool_steps:'1) Шаблон поста в голосе ReHash. 2) Тест 5 постов. 3) Автопилот — 10 постов за 30 мин.',tool_time:'2 ч настройки',
+   goal:'10 000 подписчиков за 12 мес.',goal_before:'0 постов с января 2026, аудитория «умирает»',goal_after:'5–7 постов/нед → +300–500 подписчиков/мес → постоянный трафик',
+   links:[{color:'#2196f3',lbl:'→ Привлечение: Публикует',txt:'Контент питает цепочку привлечения',sub:'Петля возврата'},{color:'#1db87a',lbl:'← Снимает фото',txt:'Фото = исходный материал для поста',sub:'Триггерный'}]},
+
+  {id:'c3',type:'boost',badge:'ИИ ускоряет',name:'Монтирует\nReels',agent:'КП',
+   title:'Создаёт Reels и Stories',chain:'КОНТЕНТ',
+   desc:'Reels не делаются. «Не умею монтировать, нет времени». А конкурент Olivia Woman с Reels и Stories имеет 7 531 подписчика. Reels дают охват в 3–5 раз выше обычных постов.',
+   unit_money:'0 ч/нед',unit_time:'0 ч/нед',unit_potential:'1 Reels/нед → охват 3–5К просмотров → +100–300 подписчиков/мес',
+   ai_text:'ИИ пишет сценарий Reels: «3 образа на осень за 15 минут — показываю что взять!», субтитры для монтажа в CapCut, описание и хэштеги для публикации. Оксана снимает по сценарию — ИИ уже всё придумал.',
+   agent:'Копирайтер (сценарий)',agent_desc:'Пишет сценарии Reels под ЦА 30–80 лет, субтитры и описания к видео.',agent_module:'Модуль 02',
+   branch:'Контент-машина',branch_pot:'Reels = главный органический охват',branch_link:'1 Reels/нед × 3–5К просмотров = 150–200К/мес охвата. Это эквивалент платной рекламы.',
+   tool:'Claude AI + CapCut',tool_steps:'1) Сценарий Reels. 2) Оксана снимает по сценарию. 3) Монтаж в CapCut. 4) Публикация с текстом.',tool_time:'1,5 ч/Reels',
+   goal:'10 000 подписчиков за 12 мес.',goal_before:'0 Reels, охват минимальный',goal_after:'1+ Reels/нед → органический охват → рост подписчиков без рекламного бюджета',
+   links:[{color:'#2196f3',lbl:'→ Привлечение: Публикует',txt:'Reels → охват → новые подписчики',sub:'Петля'},{color:'#1db87a',lbl:'← Снимает',txt:'Видео со съёмки → сценарий Reels',sub:'Информационный'}]},
+
+  {id:'c4',type:'full',badge:'ИИ сам',name:'WA-\nрассылка',agent:'МУ',
+   title:'Делает рассылку в WhatsApp-группу',chain:'КОНТЕНТ',
+   desc:'WA-группа <strong>279 человек</strong> молчит. Тёплая аудитория, которая уже в ReHash — просто нужно заговорить. WhatsApp — основной мессенджер ЦА 45+ Благовещенска.',
+   unit_money:'0 ч/нед (дыра!)',unit_time:'0 ч/нед',unit_potential:'279 чел × 7% конверсия = ~20 покупок/рассылку. 2 рассылки/нед = +40 покупок/мес = +400 тыс. ₽',
+   ai_text:'Создаёт персональные тексты рассылок: для группы общей «Девочки, смотрите новые куртки!», для отдельных сегментов — персонально. Адаптирует контент из Instagram в WA-формат. Добавляет ссылки и CTA.',
+   agent:'Менеджер Удержания',agent_desc:'Создаёт тексты рассылок, сегментирует аудиторию по аватарам и настраивает регулярность отправки.',agent_module:'Модуль 04',
+   branch:'Контент-машина → Лидогенерация',branch_pot:'+100–200 тыс. ₽/мес (реактивация базы)',branch_link:'Каждая рассылка в 279 чел. = минимум 5–15 заинтересованных + 2–5 покупок.',
+   tool:'Claude AI',tool_steps:'1) Тексты рассылок × 5 аватаров. 2) Расписание: 2 рассылки/нед. 3) Отслеживать отклики.',tool_time:'30 мин/нед',
+   goal:'500 покупателей/мес',goal_before:'279 чел. в группе, 0 сообщений',goal_after:'2 рассылки/нед → 20+ ответов → 5–10 покупок/неделю из WA',
+   links:[{color:'#1db87a',lbl:'← Пишет пост',txt:'Контент из поста адаптируется в WA',sub:'Информационный'},{color:'#f97316',lbl:'→ Персонализирует',txt:'Данные CRM делают рассылку персональной',sub:'Информационный'}]},
+
+  {id:'c5',type:'full',badge:'ИИ сам',name:'Отвечает\nна отзывы',agent:'КП',
+   title:'Отвечает на отзывы в 2ГИС',chain:'КОНТЕНТ',
+   desc:'На все <strong>11 отзывов в 2ГИС — нет ответов</strong>. Marco Toni официально отвечает на все 345. Ответы на отзывы = сигнал алгоритму 2ГИС + доверие новым клиенткам.',
+   unit_money:'0 ч/мес (дыра)',unit_time:'0 мин/мес — дыра',unit_potential:'Ответить на 11 отзывов за 15 минут с ИИ → профессиональный образ → лучше конкурентов',
+   ai_text:'По тексту отзыва → ИИ за 30 секунд создаёт душевный персональный ответ в голосе ReHash. «Спасибо, Наталья! Так приятно слышать — передам Людмиле ваши тёплые слова 🙏 Ждём вас снова!»',
+   agent:'Копирайтер',agent_desc:'Генерирует ответы на отзывы в голосе ReHash: душевные, личные, без корпоративного сухого языка.',agent_module:'Модуль 02',
+   branch:'Репутация',branch_pot:'Ответы на все отзывы = профессиональный образ',branch_link:'Новая покупательница видит: рейтинг 5.0 + ответы на все отзывы → доверие → приходит.',
+   tool:'Claude AI',tool_steps:'1) Промпт «ответь на отзыв в стиле ReHash». 2) Ответить на все 11 за 15 мин. 3) Отвечать на новые в течение суток.',tool_time:'15 мин/мес',
+   goal:'Рейтинг 5.0 + профессиональный образ',goal_before:'11 отзывов без ответов → ReHash выглядит «закрытым»',goal_after:'Ответы на все отзывы → выглядим лучше Marco Toni → +доверие',
+   links:[{color:'#1db87a',lbl:'→ Ведёт 2ГИС',txt:'Ответы улучшают позицию в 2ГИС',sub:'Информационный'},{color:'#d97706',lbl:'← Собирает отзыв',txt:'Новые отзывы требуют новых ответов',sub:'Триггерный'}]}
+]},
+
+{id:'ret',cls:'ret',name:'УДЕРЖАНИЕ',icon:'🤝',desc:'Как клиентка возвращается и рекомендует',
+ steps:[
+  {id:'r1',type:'full',badge:'ИИ сам',name:'Собирает\nотзыв',agent:'МУ',
+   title:'Собирает отзывы после покупки',chain:'УДЕРЖАНИЕ',
+   desc:'За <strong>4 года работы — всего 11 отзывов в 2ГИС</strong>. Не просили. «Некогда было». Это критическая дыра: 45% постоянных покупательниц — а отзывов почти нет.',
+   desc_quote:'«Не просили отзывы — просто некогда было»',desc_source:'из анкеты клиента',
+   unit_money:'0 ч/нед (дыра!)',unit_time:'0 ч/нед',unit_potential:'QR + WA-автозапрос → 3–5 отзывов/нед → 11→50+ за 2 мес. → топ-позиция в 2ГИС',
+   ai_text:'Через сутки после выдачи клиентка автоматически получает WA-сообщение: «Светлана Ивановна, здравствуйте! Надеемся, вам понравилась куртка 🙏 Если не сложно — оставьте отзыв в 2ГИС, это очень важно для нас! [ссылка]»',
+   agent:'Менеджер Удержания',agent_desc:'Настраивает автоматическую отправку запроса отзыва через 24 часа после покупки.',agent_module:'Модуль 04: Удержание',
+   branch:'Репутация → Удержание/LTV',branch_pot:'11 → 70–100 отзывов за год',branch_link:'Отзывы → топ в 2ГИС → реклама становится эффективной → +20–30 новых клиенток/мес.',
+   tool:'WA + Claude AI',tool_steps:'1) Шаблон запроса отзыва. 2) QR-код на кассе. 3) Автосообщение через 24 ч после покупки.',tool_time:'1 ч настройки',
+   goal:'70–100 отзывов к 12 мес.',goal_before:'11 отзывов за 4 года, нет системы',goal_after:'3–5 отзывов/нед автоматически → 11→50+ за 2 мес. → топ-позиция',
+   links:[{color:'#d97706',lbl:'← Выдаёт товар',txt:'Выдача запускает автозапрос отзыва через 24 ч',sub:'Триггерный'},{color:'#1db87a',lbl:'→ Ведёт 2ГИС',txt:'Отзывы пополняют карточку 2ГИС',sub:'Информационный'}]},
+
+  {id:'r2',type:'boost',badge:'ИИ ускоряет',name:'Ведёт\nCRM',agent:'АО',
+   title:'Ведёт клиентскую базу в CRM',chain:'УДЕРЖАНИЕ',
+   desc:'Нет CRM-системы. Персональные скидки для постоянных — «в голове». Учёт в Excel частично. Без CRM невозможна персонализация для 5 аватаров покупательниц.',
+   unit_money:'0 (не ведётся)',unit_time:'0 ч/нед (дыра)',unit_potential:'CRM → персональные рассылки → 45%→60% повторных → +5–10 продаж/мес дополнительно',
+   ai_text:'Аналитик помогает структурировать Google-таблицу CRM: имя, размер (верх/низ), предпочтения, история покупок, дата последней покупки, день рождения. По данным CRM — персональные сообщения: «Ольга, пришли куртки в вашем 50-м!»',
+   agent:'Аналитик-оптимизатор',agent_desc:'Создаёт структуру CRM в Google Таблицах и шаблоны для внесения данных после каждой покупки.',agent_module:'Модуль 03–04',
+   branch:'Удержание/LTV',branch_pot:'45% → 60% повторных',branch_link:'CRM → знаем размер и предпочтения → персональные уведомления → клиентка приходит снова.',
+   tool:'Google Таблицы + Claude AI',tool_steps:'1) Создать структуру CRM. 2) Вносить после каждой покупки. 3) Использовать для персональных рассылок.',tool_time:'2 ч настройки + 5 мин/покупка',
+   goal:'60% повторных клиентов',goal_before:'Данные «в голове», нет персонализации',goal_after:'CRM → знаем каждую клиентку → персональные предложения → лояльность растёт',
+   links:[{color:'#7c3aed',lbl:'→ Персонализирует рассылку',txt:'Данные CRM = основа для персональных рассылок',sub:'Информационный'},{color:'#1db87a',lbl:'← Принимает оплату',txt:'Каждая оплата = новая запись в CRM',sub:'Триггерный'}]},
+
+  {id:'r3',type:'full',badge:'ИИ сам',name:'Персонализирует\nрассылку',agent:'МУ',
+   title:'Персонализирует рассылку по базе клиентов',chain:'УДЕРЖАНИЕ',
+   desc:'Нет персональных рассылок. Все получают одно и то же (или ничего). Ольга (52, предприниматель) хочет: «Позвоните, когда придёт что-то моё». Светлана (62) ждёт распродажи. Разные люди — разные сообщения.',
+   unit_money:'0 ч/нед',unit_time:'0 ч/нед (дыра)',unit_potential:'«Ольга, пришли куртки в вашем 50-м!» → конверсия в 3–5 раз выше массовых рассылок',
+   ai_text:'По данным CRM создаёт персональные WA-сообщения: «Ольга, мы знаем — вы любите стильный casual. Пришла новая куртка — ваш размер 50, цвет тёмно-синий, 12 900 ₽. Отложить?» Каждая из 5 аватаров получает своё.',
+   agent:'Менеджер Удержания',agent_desc:'Создаёт персональные сообщения для каждого из 5 аватаров на основе данных CRM.',agent_module:'Модуль 04',
+   branch:'Удержание/LTV',branch_pot:'+5–8 продаж/мес от персональных рассылок',branch_link:'Персональное предложение → конверсия 30–40% vs 5–7% у массовых рассылок.',
+   tool:'Claude AI + Google Таблицы',tool_steps:'1) Шаблоны × 5 аватаров. 2) Выборка из CRM. 3) Рассылка 1 раз/2 нед.',tool_time:'30 мин/рассылку',
+   goal:'60% повторных клиентов',goal_before:'Все клиентки получают одинаковые сообщения',goal_after:'Персональные рассылки → конверсия в покупку 30–40% → +5–8 доп. продаж/мес',
+   links:[{color:'#1db87a',lbl:'← Ведёт CRM',txt:'Данные CRM = основа персонализации',sub:'Информационный'},{color:'#f97316',lbl:'→ Привлечение: Рассылает',txt:'Персональные рассылки питают WA-канал привлечения',sub:'Петля'}]},
+
+  {id:'r4',type:'boost',badge:'ИИ ускоряет',name:'Запускает\nакцию',agent:'ГА+АО',
+   title:'Планирует и запускает акции',chain:'УДЕРЖАНИЕ',
+   desc:'Есть успешный опыт: <strong>скидка 26% к Новому году сработала</strong>! Распродажа в конец сезона за полцены — уникальная фишка. Но акции хаотичны, без системы и контент-плана.',
+   desc_quote:'«Подарок подписчикам на Новый год в размере 26% скидки — сработало лучше всего»',desc_source:'из анкеты клиента',
+   unit_money:'0 ₽ на акции сейчас',unit_time:'0 ч/нед (нет системы)',unit_potential:'Системные акции: 8 Марта, Чёрная пятница, конец сезона → +50–100 тыс. ₽ за акцию',
+   ai_text:'ИИ создаёт маркетинговый календарь на год (8 марта, июльская распродажа, октябрь — куртки, Чёрная пятница), разрабатывает тексты акций, Reels-сценарии «Финальная распродажа», WA-рассылки под каждую акцию.',
+   agent:'Ген Агент + Аналитик',agent_desc:'Создаёт тексты и сценарии акций. Аналитик отслеживает эффективность каждой акции.',agent_module:'Модуль 02–03',
+   branch:'Контент-машина → Удержание/LTV',branch_pot:'+50–100 тыс. ₽/акцию при системном подходе',branch_link:'Системные акции по сезонному календарю → покупательницы ждут и планируют визит в ReHash.',
+   tool:'Claude AI',tool_steps:'1) Маркетинговый календарь на год. 2) Шаблоны текстов акций × 12 месяцев. 3) Запуск за 30 мин.',tool_time:'3 ч на годовой план',
+   goal:'Выручка 1,5 млн/мес',goal_before:'Акции хаотичны, нет контент-плана',goal_after:'12 запланированных акций/год → регулярные пики продаж → предсказуемая выручка',
+   links:[]},
+
+  {id:'r5',type:'human',badge:'Человек',name:'Привлекает\nрефералов',agent:'МУ',
+   title:'Стимулирует рекомендации и рефералов',chain:'УДЕРЖАНИЕ',
+   desc:'15% клиентов — от сарафана. Нет программы стимулирования. Особенность ЦА: «Светлана расскажет пяти подругам» — органический рефералы работают лучше рекламы для аудитории 60+.',
+   unit_money:'0 ₽ на реферальную программу',unit_time:'0 ч/нед (нет системы)',unit_potential:'«Приведи подругу — скидка 10% обеим» → +5–8 новых покупателей/мес = +50–80 тыс. ₽',
+   ai_text:'ИИ создаёт карточки «Приведи подругу — скидка 10% обеим», скрипт для продавца («При следующем визите прихвати подругу!»), тексты постов о реферальной программе. Менеджер Удержания отслеживает в CRM.',
+   agent:'Менеджер Удержания (создаёт систему)',agent_desc:'Разрабатывает программу рефералов и скрипты для продавца. Живое общение с покупательницей — человек.',agent_module:'Модуль 04',
+   branch:'Удержание/LTV',branch_pot:'+5–8 новых покупателей/мес через рефералов',branch_link:'Каждая лояльная клиентка = потенциальный реферер → органический рост без рекламы.',
+   tool:'Claude AI',tool_steps:'1) Карточки «Приведи подругу». 2) Скрипт для продавца. 3) Отслеживание в CRM.',tool_time:'2 ч разработки',
+   goal:'500 покупателей/мес',goal_before:'Сарафан 15%, нет системы стимулирования',goal_after:'Программа рефералов → 25–30% новых через сарафан',
+   links:[{color:'#f97316',lbl:'→ Привлечение: Сарафан',txt:'Петля сарафанного радио → новые клиентки',sub:'Петля возврата'}]}
+]}
+];
+
+const CONNS=[
+  {color:'#0d9488',from:'Продажа',to:'Исполнение',type:'Триггерный',
+   desc:'После оплаты или заявки → CRM автоматически запускает подтверждение брони и организацию доставки. Оксана не участвует. Это самый мощный переход — превращает продажу в автоматическую логистику.'},
+  {color:'#7c3aed',from:'Исполнение',to:'Контент',type:'Информационный',
+   desc:'После каждой выдачи товара → Ген Агент напоминает о фото «после». Фото клиентки → Копирайтер пишет пост за 2 минуты. Одна выдача = 1 единица контента с живым лицом.'},
+  {color:'#d97706',from:'Исполнение',to:'Удержание',type:'Триггерный',
+   desc:'Через 24 часа после выдачи → автоматический WA-запрос на отзыв. Через 30 дней — напоминание с новинками. Менеджер Удержания работает без участия Оксаны.'},
+  {color:'#2196f3',from:'Контент',to:'Привлечение',type:'Петля',
+   desc:'Посты и Reels в Instagram/Telegram → охват → новые подписчики → лиды в директ. Это главная петля роста: чем больше контента, тем больше новых клиенток.'},
+  {color:'#f97316',from:'Удержание',to:'Привлечение',type:'Петля сарафана',
+   desc:'Довольная Светлана рассказывает 5 подругам → программа «Приведи подругу» → реферальный поток. Особенно сильно для ЦА 60+ Благовещенска.'}
+];
+
+const BRANCHES=[
+  {cls:'b1',emoji:'📱',name:'Контент-машина',pot:'+200–400 тыс. ₽/мес',desc:'Перезапуск Instagram/TG/WA с ИИ. 10 постов за 30 мин. Агент: Копирайтер + Ген Агент'},
+  {cls:'b2',emoji:'🗺',name:'Лидогенерация',pot:'+150–300 тыс. ₽/мес',desc:'2ГИС + онлайн-продажи через WA. Агент: Архитектор Воронок. Горизонт: 1–3 мес.'},
+  {cls:'b3',emoji:'💎',name:'Удержание / LTV',pot:'+100–200 тыс. ₽/мес',desc:'CRM + персональные рассылки. 45%→60% повторных. Агент: Менеджер Удержания'},
+  {cls:'b4',emoji:'🛒',name:'Конверсия (чек)',pot:'+45–100 тыс. ₽/мес',desc:'Комплектные продажи: чек 9К→13К. Аксессуары с маржой 300%. Агент: Посадочные'},
+  {cls:'b5',emoji:'⭐',name:'Репутация',pot:'11→70–100 отзывов',desc:'Системный сбор отзывов + ответы. Топ-позиция в 2ГИС. Агент: Менеджер Удержания'},
+  {cls:'b6',emoji:'🌏',name:'Область / онлайн',pot:'+10–15 заказов/мес',desc:'Бесплатная доставка по Амурской области. Доля онлайн → 35–45%. Агент: Воронки'}
+];
+
+/* ─── RENDER ─── */
+function arrowSVG(color){
+  const c=color||'rgba(15,186,106,0.25)';
+  return `<svg class="arrow-svg" viewBox="0 0 22 18" xmlns="http://www.w3.org/2000/svg">
+    <line x1="2" y1="9" x2="18" y2="9" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>
+    <polygon points="14,5 20,9 14,13" fill="${c}"/>
+    <circle cy="9" r="2.2" fill="${color||'#1db87a'}" opacity="0.7">
+      <animate attributeName="cx" from="2" to="18" dur="2s" repeatCount="indefinite"/>
+    </circle>
+  </svg>`;
+}
+
+const arrowColors={att:'rgba(29,184,122,0.35)',sale:'rgba(124,58,237,0.35)',exec:'rgba(232,163,8,0.35)',cont:'rgba(33,150,243,0.35)',ret:'rgba(224,72,72,0.3)'};
+
+const chainEl=document.getElementById('chains');
+CHAINS.forEach((ch,ci)=>{
+  const div=document.createElement('div');
+  div.className=`chain ${ch.cls}`;
+  div.style.animationDelay=`${ci*100}ms`;
+  let stepsHtml='';
+  ch.steps.forEach((s,si)=>{
+    if(si>0)stepsHtml+=arrowSVG(arrowColors[ch.id]);
+    stepsHtml+=`<div class="step-wrap"><div class="step ${s.type}" onclick="openModal('${s.id}')">
+      <div class="step-energy"></div>
+      <div class="step-dot"></div>
+      <div class="step-name">${s.name.replace(/\n/g,'<br>')}</div>
+      <div class="step-agent">🤖 ${s.agent}</div>
+    </div></div>`;
+  });
+  div.innerHTML=`<div class="chain-header">
+    <div class="chain-icon ${ch.cls}">${ch.icon}</div>
+    <div class="chain-name">${ch.name}</div>
+    <div class="chain-desc">${ch.desc}</div>
+  </div><div class="steps">${stepsHtml}</div>`;
+  chainEl.appendChild(div);
+});
+
+/* connections */
+const connEl=document.getElementById('conns');
+CONNS.forEach(c=>{
+  const p=document.createElement('div');p.className='conn-pill';
+  p.onclick=()=>openConnModal(c);
+  p.innerHTML=`<div class="conn-cdot" style="background:${c.color};box-shadow:0 0 6px ${c.color}"></div>${c.from} → ${c.to} <span style="color:var(--text3);margin-left:4px">(${c.type})</span>`;
+  connEl.appendChild(p);
+});
+
+/* branches */
+const bEl=document.getElementById('branches');
+BRANCHES.forEach(b=>{
+  const d=document.createElement('div');d.className=`branch-card ${b.cls}`;
+  d.innerHTML=`<div class="branch-emoji">${b.emoji}</div><div class="branch-name">${b.name}</div><div class="branch-pot ${b.cls}">${b.pot}</div><div class="branch-desc">${b.desc}</div>`;
+  bEl.appendChild(d);
+});
+
+/* ─── MODAL ─── */
+const allSteps={};CHAINS.forEach(ch=>ch.steps.forEach(s=>allSteps[s.id]=s));
+const labels={full:'🟢 ИИ делает сам',boost:'🟡 ИИ ускоряет ×5–10',human:'🔴 Человек незаменим'};
+const aiTitles={full:'⚡ Что конкретно делает ИИ',boost:'⚡ Как ИИ ускоряет этот шаг',human:'👤 Роль человека и поддержка ИИ'};
+
+function openModal(id){
+  const s=allSteps[id];if(!s)return;
+  const badge=document.getElementById('mbadge');
+  badge.className=`mbadge ${s.type}`;badge.textContent=labels[s.type];
+  document.getElementById('mTitle').textContent=s.title;
+  let h='';
+  h+=`<div class="mchain">Цепочка: <b>${s.chain}</b></div>`;
+  h+=`<div class="mdesc">${s.desc}</div>`;
+  if(s.desc_quote)h+=`<div class="mquote">${s.desc_quote}</div>`;
+  if(s.desc_source)h+=`<div class="msrc">📋 ${s.desc_source}</div>`;
+  h+=`<div class="msec">📊 Юнит-экономика звена</div><div class="munit">`;
+  if(s.unit_money)h+=`<div class="munit-row"><span>💰</span>${s.unit_money}</div>`;
+  if(s.unit_time)h+=`<div class="munit-row"><span>⏱</span>${s.unit_time}</div>`;
+  if(s.unit_potential)h+=`<div class="munit-row hi"><span>📈</span>${s.unit_potential}</div>`;
+  h+=`</div>`;
+  h+=`<div class="mai ${s.type}"><div class="mai-t">${aiTitles[s.type]}</div><div class="mai-txt">${s.ai_text}</div></div>`;
+  if(s.agent){
+    h+=`<div class="msec">🤖 Ответственный агент</div><div class="magent">
+      <div class="magent-name">${s.agent}</div>
+      <div class="magent-desc">${s.agent_desc}</div>
+      <div class="magent-mod">${s.agent_module}</div></div>`;
+  }
+  if(s.branch&&s.branch!=='—'){
+    h+=`<div class="msec">🚀 Ветка роста</div><div class="mbranch">
+      <div class="mbranch-name">${s.branch}</div>
+      <div class="mbranch-pot">₽-потенциал: <b>${s.branch_pot}</b></div>
+      <div class="mbranch-link">${s.branch_link}</div></div>`;
+  }
+  if(s.tool&&s.tool!=='—'){
+    h+=`<div class="msec">🛠 Рекомендация по внедрению</div><div class="mtool">
+      <div class="mtool-name">${s.tool}</div>
+      <div class="mtool-steps">${s.tool_steps}</div>
+      <div class="mtool-time">⏱ ${s.tool_time}</div></div>`;
+  }
+  if(s.goal){
+    h+=`<div class="msec">🎯 Связь с целями бизнеса</div><div class="mgoal">
+      <div class="mgoal-name">Цель: ${s.goal}</div>
+      <div class="mgoal-grid">
+        <div class="mgoal-before"><div class="mgoal-lbl">Без ИИ</div>${s.goal_before}</div>
+        <div class="mgoal-after"><div class="mgoal-lbl">С ИИ</div>${s.goal_after}</div>
+      </div></div>`;
+  }
+  if(s.links&&s.links.length){
+    h+=`<div class="msec">⚡ Связи с другими звеньями</div><div class="mlinks">`;
+    s.links.forEach(l=>{
+      h+=`<div class="ml"><div class="ml-dot" style="background:${l.color};color:${l.color}"></div><div>
+        <div class="ml-lbl" style="color:${l.color}">${l.lbl}</div>
+        <div class="ml-txt">${l.txt}</div>
+        <div class="ml-sub">${l.sub}</div></div></div>`;
+    });h+=`</div>`;
+  }
+  document.getElementById('mBody').innerHTML=h;
+  document.getElementById('overlay').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function openConnModal(c){
+  const badge=document.getElementById('mbadge');
+  badge.className='mbadge boost';badge.textContent='⚡ Переплетение';
+  document.getElementById('mTitle').textContent=`${c.from} → ${c.to}`;
+  document.getElementById('mBody').innerHTML=`<div class="conn-popup-body">
+    <div class="cph"><div style="width:12px;height:12px;border-radius:50%;background:${c.color};box-shadow:0 0 8px ${c.color};flex-shrink:0"></div>Тип: ${c.type}</div>
+    <p>${c.desc}</p></div>`;
+  document.getElementById('overlay').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+  document.getElementById('overlay').classList.remove('show');
+  document.body.style.overflow='';
+}
+document.getElementById('overlay').addEventListener('click',function(e){if(e.target===this)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+</script>
+</body>
+</html>
